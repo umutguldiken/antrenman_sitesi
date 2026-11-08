@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Antrenman Sitesi - Günlük Takip Paneli</title>
+    <link rel="stylesheet" href="css/still.css">
+</head>
+<body>
+
+    <header>
+        <nav>
+            <h2>Anrenman Sitesi</h2>
+            <ul>
+                <li><a href="index.html">Ana Sayfa</a></li>
+                <li><a href="builder.html">Program Oluştur</a></li>
+                <li><a href="tracker.html">Takip Paneli</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+        <section>
+            <h1>Günlük Antrenman & Aktivite Kaydı</h1>
+            <p>Tamamladığın antrenmanları ve performans değerlerini buraya işle.</p>
+        </section>
+
+        <section>
+            <form action="#">
+                <fieldset>
+                    <legend><strong>Yeni Aktivite Girişi</strong></legend>
+
+                    <label for="log-date">Tarih:</label>
+                    <input type="date" id="log-date" required>
+
+                    <label for="log-exercise">Egzersiz / Aktivite Adı:</label>
+                    <input type="text" id="log-exercise" placeholder="Örn: Squat veya Koşu" required>
+
+                    <label for="log-weight">Ağırlık (kg):</label>
+                    <input type="number" id="log-weight" step="0.5" placeholder="Örn: 80">
+
+                    <label for="log-reps">Yapılan Tekrar / Süre (dk):</label>
+                    <input type="number" id="log-reps" placeholder="Örn: 10 tekrar veya 30 dk">
+
+                    <label for="log-notes">Notlar / Hissiyat:</label>
+                    <input type="text" id="log-notes" placeholder="Örn: Son sette zorlandım, form iyiydi.">
+
+                    <button type="submit">Aktiviteyi Kaydet</button>
+                </fieldset>
+            </form>
+        </section>
+
+        <section>
+            <h2>Geçmiş Antrenman Kayıtları</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Tarih</th>
+                        <th>Aktivite / Egzersiz</th>
+                        <th>Ağırlık</th>
+                        <th>Tekrar / Süre</th>
+                        <th>Notlar</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>2026-11-01</td>
+                        <td>Bench Press</td>
+                        <td>70 kg</td>
+                        <td>4 x 8</td>
+                        <td>Omuz ağrısı olmadı, ağırlık artırılabilir.</td>
+                    </tr>
+                    <tr>
+                        <td>2026-11-03</td>
+                        <td>Tempolu Koşu</td>
+                        <td>-</td>
+                        <td>35 dk</td>
+                        <td>5 km mesafe tamamlandı.</td>
+                    </tr>
+                    <tr>
+                        <td>2026-11-05</td>
+                        <td>Squat</td>
+                        <td>90 kg</td>
+                        <td>3 x 6</td>
+                        <td>Derinlik iyiydi, bel korundu.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+    </main>
+
+    <footer>
+        <p>&copy; Antrenman Sitesi- Tüm Hakları Saklıdır.</p>
+    </footer>
+
+</body>
+</html>
