@@ -26,7 +26,7 @@
         </section>
 
         <section>
-            <form action="#">
+            <form id="program-form" action="#">
                 <fieldset>
                     <legend><strong>Program Genel Bilgileri</strong></legend>
                     
@@ -67,7 +67,7 @@
                     <label for="rep-count">Hedef Tekrar Sayısı:</label>
                     <input type="number" id="rep-count" min="1" placeholder="Örn: 10">
 
-                    <button type="button">Egzersizi Programa Ekle</button>
+                    <button type="button" id="add-exercise-btn">Egzersizi Programa Ekle</button>
                 </fieldset>
 
                 <button type="submit">Programı Kaydet</button>
@@ -80,7 +80,7 @@
                 <article>
                     <h3>Göğüs & Triceps Günü</h3>
                     <p><strong>Eklenen Hareketler:</strong></p>
-                    <ul>
+                    <ul id="exercise-preview-list">
                         <li>Bench Press - 4 Set x 8 Tekrar</li>
                         <li>Incline Dumbbell Press - 3 Set x 10 Tekrar</li>
                         <li>Pushdown - 3 Set x 12 Tekrar</li>
@@ -94,6 +94,6 @@
     <footer>
         <p>&copy; Antrenman Sitesi - Tüm Hakları Saklıdır.</p>
     </footer>
-
+    <script src="js/app.js"></script>
 </body>
 </html>
