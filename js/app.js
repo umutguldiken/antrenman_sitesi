@@ -1,6 +1,40 @@
 var programForm = document.getElementById("program-form");
 var addExerciseBtn = document.getElementById("add-exercise-btn");
 var exercisePreviewList = document.getElementById("exercise-preview-list");
+var programCardsContainer = document.getElementById("program-cards-container");
+
+var exercises = [];
+
+function renderExercises() {
+    if (!exercisePreviewList) {
+        return;
+    }
+
+    exercisePreviewList.innerHTML = "";
+
+    for (var i = 0; i < exercises.length; i++) {
+        var item = exercises[i];
+        var li = document.createElement("li");
+
+        var textSpan = document.createElement("span");
+        textSpan.textContent = item.name + " (" + item.muscle + ") - " + item.sets + " Set x " + item.reps + " Tekrar ";
+
+        var deleteBtn = document.createElement("button");
+        deleteBtn.type = "button";
+        deleteBtn.textContent = "Sil";
+        deleteBtn.setAttribute("data-index", i);
+
+        deleteBtn.addEventListener("click", function () {
+            var idx = parseInt(this.getAttribute("data-index"), 10);
+            exercises.splice(idx, 1);
+            renderExercises();
+        });
+
+        li.appendChild(textSpan);
+        li.appendChild(deleteBtn);
+        exercisePreviewList.appendChild(li);
+    }
+}
 
 if (addExerciseBtn) {
     addExerciseBtn.addEventListener("click", function () {
@@ -14,9 +48,14 @@ if (addExerciseBtn) {
             return;
         }
 
-        var li = document.createElement("li");
-        li.textContent = exerciseName + " (" + targetMuscle + ") - " + setCount + " Set x " + repCount + " Tekrar";
-        exercisePreviewList.appendChild(li);
+        exercises.push({
+            name: exerciseName,
+            muscle: targetMuscle,
+            sets: setCount,
+            reps: repCount
+        });
+
+        renderExercises();
 
         document.getElementById("exercise-name").value = "";
         document.getElementById("set-count").value = "";
@@ -37,7 +76,37 @@ if (programForm) {
             return;
         }
 
-        alert("Program taslağı hazırlandı: " + programName + " (Hedef: " + programGoal + ", Gün: " + daysPerWeek + ")");
+        if (exercises.length === 0) {
+            alert("Programa kaydetmeden önce en az bir egzersiz ekle.");
+            return;
+        }
+
+        if (programCardsContainer) {
+            var card = document.createElement("article");
+
+            var title = document.createElement("h3");
+            title.textContent = programName;
+
+            var meta = document.createElement("p");
+            meta.textContent = "Hedef: " + programGoal + " | Haftada " + (daysPerWeek !== "" ? daysPerWeek : "-") + " Gün";
+
+            var ul = document.createElement("ul");
+            for (var i = 0; i < exercises.length; i++) {
+                var ex = exercises[i];
+                var exLi = document.createElement("li");
+                exLi.textContent = ex.name + " (" + ex.muscle + ") - " + ex.sets + " Set x " + ex.reps + " Tekrar";
+                ul.appendChild(exLi);
+            }
+
+            card.appendChild(title);
+            card.appendChild(meta);
+            card.appendChild(ul);
+            programCardsContainer.appendChild(card);
+        }
+
+        exercises = [];
+        renderExercises();
+        programForm.reset();
     });
 }
 
