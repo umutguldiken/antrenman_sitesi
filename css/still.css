@@ -109,6 +109,15 @@ section h1, section h2 {
     color: #0f172a;
 }
 
+img {
+    display: block;
+    width: 100%;
+    max-width: 480px;
+    height: auto;
+    margin: 16px auto;
+    border-radius: 8px;
+}
+
 .card-container {
     display: flex;
     gap: 20px;

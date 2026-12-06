@@ -112,6 +112,74 @@ if (programForm) {
 
 var trackerForm = document.getElementById("tracker-form");
 var trackerTbody = document.getElementById("tracker-tbody");
+var filterInput = document.getElementById("filter-input");
+
+var logs = [];
+
+function renderLogs() {
+    if (!trackerTbody) {
+        return;
+    }
+
+    var filterText = filterInput ? filterInput.value.trim().toLowerCase() : "";
+    trackerTbody.innerHTML = "";
+
+    for (var i = 0; i < logs.length; i++) {
+        var logItem = logs[i];
+        var matchesName = logItem.exercise.toLowerCase().indexOf(filterText) !== -1;
+        var matchesNotes = logItem.notes.toLowerCase().indexOf(filterText) !== -1;
+
+        if (filterText !== "" && !matchesName && !matchesNotes) {
+            continue;
+        }
+
+        var tr = document.createElement("tr");
+
+        var tdDate = document.createElement("td");
+        tdDate.textContent = logItem.date;
+
+        var tdExercise = document.createElement("td");
+        tdExercise.textContent = logItem.exercise;
+
+        var tdWeight = document.createElement("td");
+        tdWeight.textContent = logItem.weight !== "" ? logItem.weight + " kg" : "-";
+
+        var tdReps = document.createElement("td");
+        tdReps.textContent = logItem.reps !== "" ? logItem.reps : "-";
+
+        var tdNotes = document.createElement("td");
+        tdNotes.textContent = logItem.notes !== "" ? logItem.notes : "-";
+
+        var tdAction = document.createElement("td");
+        var deleteBtn = document.createElement("button");
+        deleteBtn.type = "button";
+        deleteBtn.textContent = "Sil";
+        deleteBtn.setAttribute("data-index", i);
+
+        deleteBtn.addEventListener("click", function () {
+            var idx = parseInt(this.getAttribute("data-index"), 10);
+            logs.splice(idx, 1);
+            renderLogs();
+        });
+
+        tdAction.appendChild(deleteBtn);
+
+        tr.appendChild(tdDate);
+        tr.appendChild(tdExercise);
+        tr.appendChild(tdWeight);
+        tr.appendChild(tdReps);
+        tr.appendChild(tdNotes);
+        tr.appendChild(tdAction);
+
+        trackerTbody.appendChild(tr);
+    }
+}
+
+if (filterInput) {
+    filterInput.addEventListener("input", function () {
+        renderLogs();
+    });
+}
 
 if (trackerForm) {
     trackerForm.addEventListener("submit", function (event) {
@@ -128,31 +196,15 @@ if (trackerForm) {
             return;
         }
 
-        var tr = document.createElement("tr");
+        logs.push({
+            date: logDate,
+            exercise: logExercise,
+            weight: logWeight,
+            reps: logReps,
+            notes: logNotes
+        });
 
-        var tdDate = document.createElement("td");
-        tdDate.textContent = logDate;
-
-        var tdExercise = document.createElement("td");
-        tdExercise.textContent = logExercise;
-
-        var tdWeight = document.createElement("td");
-        tdWeight.textContent = logWeight !== "" ? logWeight + " kg" : "-";
-
-        var tdReps = document.createElement("td");
-        tdReps.textContent = logReps !== "" ? logReps : "-";
-
-        var tdNotes = document.createElement("td");
-        tdNotes.textContent = logNotes !== "" ? logNotes : "-";
-
-        tr.appendChild(tdDate);
-        tr.appendChild(tdExercise);
-        tr.appendChild(tdWeight);
-        tr.appendChild(tdReps);
-        tr.appendChild(tdNotes);
-
-        trackerTbody.appendChild(tr);
-
+        renderLogs();
         trackerForm.reset();
     });
 }
