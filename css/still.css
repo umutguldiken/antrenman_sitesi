@@ -55,8 +55,14 @@ nav a {
     transition: color 0.3s;
 }
 
-nav a:hover {
+nav a:hover,
+nav a.active-link {
     color: #38bdf8;
+}
+
+nav a.active-link {
+    border-bottom: 2px solid #38bdf8;
+    padding-bottom: 2px;
 }
 
 button {
@@ -142,6 +148,18 @@ article h3, article h4 {
 
 article ul {
     margin: 10px 0 15px 20px;
+}
+
+#program-detail-box {
+    margin-top: 20px;
+}
+
+.detail-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-top: 8px;
 }
 
 table {

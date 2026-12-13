@@ -208,3 +208,119 @@ if (trackerForm) {
         trackerForm.reset();
     });
 }
+
+var inspectButtons = document.querySelectorAll(".inspect-program-btn");
+var programDetailBox = document.getElementById("program-detail-box");
+
+var popularPrograms = {
+    ppl: {
+        title: "PPL (Push - Pull - Legs) Detayı",
+        summary: "İtme, çekme ve bacak günlerini ayırarak kas gruplarına yeterli toparlanma süresi tanır.",
+        items: [
+            "Push Günü: Bench Press, Overhead Press, Lateral Raise, Triceps Pushdown",
+            "Pull Günü: Lat Pulldown, Barbell Row, Face Pull, Bicep Curl",
+            "Legs Günü: Squat, Romanian Deadlift, Leg Curl, Calf Raise"
+        ]
+    },
+    fullbody: {
+        title: "Tüm Vücut (Full Body) Detayı",
+        summary: "Haftada 3 gün tüm ana kas gruplarını çalıştıran dengeli ve sürdürülebilir bir başlangıç/kondisyon düzenidir.",
+        items: [
+            "Alt Vücut: Goblet Squat veya Leg Press",
+            "Üst İtiş / Çekiş: Push-up veya Dumbbell Bench Press + Lat Pulldown / Row",
+            "Core & Denge: Plank ve kısa esneme rutini"
+        ]
+    },
+    cardio: {
+        title: "Kardiyo & Yağ Yakımı Detayı",
+        summary: "Günlük adım hedefi ve hafif-orta tempolu kardiyo ile kalori harcamasını ve kardiyovasküler dayanıklılığı artırır.",
+        items: [
+            "Günlük Aktivite: 8.000 - 10.000 adım hedefi",
+            "Koşu / Yürüyüş: Haftada 3 gün 30-40 dk veya 5 km kontrollü tempo",
+            "Takip: Süre ve adım/not kayıtlarını Takip Paneli üzerinden günlük girme"
+        ]
+    }
+};
+
+function renderProgramDetail(programKey) {
+    if (!programDetailBox || !popularPrograms[programKey]) {
+        return;
+    }
+
+    var selected = popularPrograms[programKey];
+    programDetailBox.innerHTML = "";
+
+    var detailCard = document.createElement("article");
+
+    var titleEl = document.createElement("h3");
+    titleEl.textContent = selected.title;
+
+    var summaryEl = document.createElement("p");
+    summaryEl.textContent = selected.summary;
+
+    var listEl = document.createElement("ul");
+    for (var i = 0; i < selected.items.length; i++) {
+        var liEl = document.createElement("li");
+        liEl.textContent = selected.items[i];
+        listEl.appendChild(liEl);
+    }
+
+    var btnGroup = document.createElement("div");
+    btnGroup.className = "detail-actions";
+
+    var actionLink = document.createElement("a");
+    actionLink.href = "builder.html?program=" + encodeURIComponent(selected.title);
+
+    var actionBtn = document.createElement("button");
+    actionBtn.type = "button";
+    actionBtn.textContent = "Bu Rutine Göre Program Oluştur";
+    actionLink.appendChild(actionBtn);
+
+    var closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.textContent = "Kapat";
+    closeBtn.addEventListener("click", function () {
+        programDetailBox.innerHTML = "";
+    });
+
+    btnGroup.appendChild(actionLink);
+    btnGroup.appendChild(closeBtn);
+
+    detailCard.appendChild(titleEl);
+    detailCard.appendChild(summaryEl);
+    detailCard.appendChild(listEl);
+    detailCard.appendChild(btnGroup);
+
+    programDetailBox.appendChild(detailCard);
+}
+
+if (inspectButtons.length > 0) {
+    for (var i = 0; i < inspectButtons.length; i++) {
+        inspectButtons[i].addEventListener("click", function () {
+            var key = this.getAttribute("data-program");
+            renderProgramDetail(key);
+        });
+    }
+}
+
+var navLinks = document.querySelectorAll("nav a");
+var currentPage = window.location.pathname.split("/").pop();
+if (currentPage === "") {
+    currentPage = "index.html";
+}
+
+for (var n = 0; n < navLinks.length; n++) {
+    var hrefVal = navLinks[n].getAttribute("href");
+    if (hrefVal === currentPage) {
+        navLinks[n].className = "active-link";
+    }
+}
+
+var programNameInput = document.getElementById("program-name");
+if (programNameInput && window.location.search.indexOf("program=") !== -1) {
+    var params = new URLSearchParams(window.location.search);
+    var presetProgram = params.get("program");
+    if (presetProgram) {
+        programNameInput.value = presetProgram;
+    }
+}
