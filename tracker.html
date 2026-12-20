@@ -21,41 +21,60 @@
 
     <main>
         <section>
-            <h1>Günlük Antrenman &amp; Aktivite Takibi</h1>
-            <p>Yaptığın antrenmanları veya günlük aktiviteleri tarih, ağırlık ve tekrar bilgisiyle kaydet.</p>
+            <h1>Antrenman ve Aktivite Takip Paneli</h1>
 
-            <form id="tracker-form">
-                <label for="log-date">Tarih:</label>
-                <input type="date" id="log-date" required>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <span>Toplam Kayıt</span>
+                    <strong id="stat-total-logs">0</strong>
+                </div>
+                <div class="stat-card">
+                    <span>Toplam Hacim (kg x tekrar)</span>
+                    <strong id="stat-total-volume">0 kg</strong>
+                </div>
+                <div class="stat-card">
+                    <span>Son Antrenman Tarihi</span>
+                    <strong id="stat-last-date">-</strong>
+                </div>
+            </div>
 
-                <label for="log-exercise">Aktivite / Egzersiz:</label>
-                <input type="text" id="log-exercise" placeholder="Örn: Bench Press veya Koşu" required>
+            <form id="tracker-form" novalidate>
+                <div id="tracker-message" class="form-message"></div>
 
-                <label for="log-weight">Ağırlık (kg):</label>
-                <input type="number" id="log-weight" step="0.5" placeholder="Opsiyonel">
+                <label for="log-date">Tarih</label>
+                <input type="date" id="log-date">
 
-                <label for="log-reps">Tekrar / Süre:</label>
-                <input type="text" id="log-reps" placeholder="Örn: 3x10 veya 30 dk">
+                <label for="log-exercise">Egzersiz / Aktivite</label>
+                <input type="text" id="log-exercise" placeholder="Örn: Squat veya Koşu">
 
-                <label for="log-notes">Notlar:</label>
-                <input type="text" id="log-notes" placeholder="Kısa not ekleyebilirsin">
+                <label for="log-weight">Ağırlık (kg, opsiyonel)</label>
+                <input type="number" id="log-weight" min="0" step="0.5" placeholder="Örn: 60">
 
-                <button type="submit">Aktiviteyi Kaydet</button>
+                <label for="log-reps">Tekrar / Süre (opsiyonel)</label>
+                <input type="number" id="log-reps" min="1" placeholder="Örn: 10">
+
+                <label for="log-notes">Notlar</label>
+                <input type="text" id="log-notes" placeholder="Örn: Form iyiydi">
+
+                <button type="submit">Kaydı Ekle</button>
             </form>
         </section>
 
         <section>
-            <h2>Geçmiş Antrenman Kayıtları</h2>
-            <label for="filter-input">Kayıtlarda Ara / Filtrele:</label>
-            <input type="text" id="filter-input" placeholder="Örn: Bench Press veya Koşu">
+            <h2>Kayıt Geçmişi</h2>
+            <div class="filter-bar">
+                <input type="text" id="filter-input" placeholder="Egzersiz veya nota göre filtrele...">
+                <button type="button" id="clear-filter-btn" class="btn-secondary">Temizle</button>
+            </div>
+            <p id="filter-count" class="filter-count">0 / 0 kayıt gösteriliyor</p>
 
             <table>
                 <thead>
                     <tr>
                         <th>Tarih</th>
-                        <th>Aktivite / Egzersiz</th>
+                        <th>Egzersiz / Aktivite</th>
                         <th>Ağırlık</th>
-                        <th>Tekrar / Süre</th>
+                        <th>Tekrar</th>
                         <th>Notlar</th>
                         <th>İşlem</th>
                     </tr>

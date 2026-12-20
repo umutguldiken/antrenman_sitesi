@@ -1,32 +1,106 @@
+
+var STORAGE_KEYS = {
+    exercises: "antrenman_exercises_v1",
+    programs: "antrenman_saved_programs_v1",
+    logs: "antrenman_logs_v1"
+};
+
+function loadData(key) {
+    try {
+        var raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : [];
+    } catch (e) {
+        return [];
+    }
+}
+
+function saveData(key, value) {
+    localStorage.setItem(key, JSON.stringify(value));
+}
+
+function createEl(tag, text, className) {
+    var el = document.createElement(tag);
+    if (text !== undefined && text !== null) {
+        el.textContent = text;
+    }
+    if (className) {
+        el.className = className;
+    }
+    return el;
+}
+
+function createDeleteButton(index, onDelete) {
+    var btn = createEl("button", "Sil", "btn-danger");
+    btn.type = "button";
+    btn.setAttribute("data-index", index);
+    btn.addEventListener("click", function () {
+        var idx = parseInt(this.getAttribute("data-index"), 10);
+        onDelete(idx);
+    });
+    return btn;
+}
+
+function showMessage(containerId, text, type) {
+    var box = document.getElementById(containerId);
+    if (!box) {
+        return;
+    }
+    if (!text) {
+        box.textContent = "";
+        box.className = "form-message";
+        return;
+    }
+    box.textContent = text;
+    box.className = "form-message " + (type || "error");
+}
+
+function parsePositiveNumber(value) {
+    if (value === "" || value === null || value === undefined) {
+        return null;
+    }
+    var num = Number(value);
+    if (isNaN(num) || num <= 0) {
+        return NaN;
+    }
+    return num;
+}
+
+function parseNonNegativeNumber(value) {
+    if (value === "" || value === null || value === undefined) {
+        return null;
+    }
+    var num = Number(value);
+    if (isNaN(num) || num < 0) {
+        return NaN;
+    }
+    return num;
+}
+
+
 var programForm = document.getElementById("program-form");
 var addExerciseBtn = document.getElementById("add-exercise-btn");
 var exercisePreviewList = document.getElementById("exercise-preview-list");
 var programCardsContainer = document.getElementById("program-cards-container");
 
-var exercises = [];
+var exercises = loadData(STORAGE_KEYS.exercises);
+var savedPrograms = loadData(STORAGE_KEYS.programs);
 
 function renderExercises() {
     if (!exercisePreviewList) {
         return;
     }
-
     exercisePreviewList.innerHTML = "";
 
     for (var i = 0; i < exercises.length; i++) {
         var item = exercises[i];
-        var li = document.createElement("li");
-
-        var textSpan = document.createElement("span");
-        textSpan.textContent = item.name + " (" + item.muscle + ") - " + item.sets + " Set x " + item.reps + " Tekrar ";
-
-        var deleteBtn = document.createElement("button");
-        deleteBtn.type = "button";
-        deleteBtn.textContent = "Sil";
-        deleteBtn.setAttribute("data-index", i);
-
-        deleteBtn.addEventListener("click", function () {
-            var idx = parseInt(this.getAttribute("data-index"), 10);
+        var li = createEl("li");
+        var textSpan = createEl(
+            "span",
+            item.name + " (" + item.muscle + ") - " + item.sets + " Set x " + item.reps + " Tekrar"
+        );
+        var deleteBtn = createDeleteButton(i, function (idx) {
             exercises.splice(idx, 1);
+            saveData(STORAGE_KEYS.exercises, exercises);
             renderExercises();
         });
 
@@ -36,26 +110,80 @@ function renderExercises() {
     }
 }
 
+function renderSavedPrograms() {
+    if (!programCardsContainer) {
+        return;
+    }
+    programCardsContainer.innerHTML = "";
+
+    for (var i = 0; i < savedPrograms.length; i++) {
+        var prog = savedPrograms[i];
+        var card = createEl("article");
+
+        var topWrap = createEl("div");
+        topWrap.appendChild(createEl("h3", prog.name));
+        topWrap.appendChild(
+            createEl("p", "Hedef: " + prog.goal + " | Haftada " + (prog.days || "-") + " Gün")
+        );
+
+        var ul = createEl("ul");
+        for (var j = 0; j < prog.exercises.length; j++) {
+            var ex = prog.exercises[j];
+            ul.appendChild(
+                createEl("li", ex.name + " (" + ex.muscle + ") - " + ex.sets + " Set x " + ex.reps + " Tekrar")
+            );
+        }
+        topWrap.appendChild(ul);
+
+        var actions = createEl("div", null, "detail-actions");
+        var deleteCardBtn = createDeleteButton(i, function (idx) {
+            savedPrograms.splice(idx, 1);
+            saveData(STORAGE_KEYS.programs, savedPrograms);
+            renderSavedPrograms();
+            showMessage("builder-message", "Program kartı silindi.", "success");
+        });
+        deleteCardBtn.textContent = "Programı Sil";
+        actions.appendChild(deleteCardBtn);
+
+        card.appendChild(topWrap);
+        card.appendChild(actions);
+        programCardsContainer.appendChild(card);
+    }
+}
+
 if (addExerciseBtn) {
     addExerciseBtn.addEventListener("click", function () {
         var exerciseName = document.getElementById("exercise-name").value.trim();
         var targetMuscle = document.getElementById("target-muscle").value;
-        var setCount = document.getElementById("set-count").value;
-        var repCount = document.getElementById("rep-count").value;
+        var setCountRaw = document.getElementById("set-count").value.trim();
+        var repCountRaw = document.getElementById("rep-count").value.trim();
 
-        if (exerciseName === "" || setCount === "" || repCount === "") {
-            alert("Lütfen egzersiz adı, set ve tekrar sayılarını gir.");
+        var sets = parsePositiveNumber(setCountRaw);
+        var reps = parsePositiveNumber(repCountRaw);
+
+        if (exerciseName.length < 2) {
+            showMessage("builder-message", "Egzersiz adı en az 2 karakter olmalıdır.", "error");
+            return;
+        }
+        if (sets === null || isNaN(sets)) {
+            showMessage("builder-message", "Set sayısı 0'dan büyük geçerli bir sayı olmalıdır.", "error");
+            return;
+        }
+        if (reps === null || isNaN(reps)) {
+            showMessage("builder-message", "Tekrar sayısı 0'dan büyük geçerli bir sayı olmalıdır.", "error");
             return;
         }
 
         exercises.push({
             name: exerciseName,
             muscle: targetMuscle,
-            sets: setCount,
-            reps: repCount
+            sets: sets,
+            reps: reps
         });
 
+        saveData(STORAGE_KEYS.exercises, exercises);
         renderExercises();
+        showMessage("builder-message", "Egzersiz taslak listesine eklendi.", "success");
 
         document.getElementById("exercise-name").value = "";
         document.getElementById("set-count").value = "";
@@ -69,52 +197,77 @@ if (programForm) {
 
         var programName = document.getElementById("program-name").value.trim();
         var programGoal = document.getElementById("program-goal").value;
-        var daysPerWeek = document.getElementById("days-per-week").value;
+        var daysRaw = document.getElementById("days-per-week").value.trim();
+        var days = parsePositiveNumber(daysRaw);
 
-        if (programName === "") {
-            alert("Lütfen bir program adı gir.");
+        if (programName.length < 2) {
+            showMessage("builder-message", "Lütfen en az 2 karakterlik bir program adı girin.", "error");
             return;
         }
-
+        if (daysRaw !== "" && (isNaN(days) || days < 1 || days > 7)) {
+            showMessage("builder-message", "Haftalık gün sayısı 1 ile 7 arasında olmalıdır.", "error");
+            return;
+        }
         if (exercises.length === 0) {
-            alert("Programa kaydetmeden önce en az bir egzersiz ekle.");
+            showMessage("builder-message", "Programı kaydetmeden önce en az bir egzersiz ekleyin.", "error");
             return;
         }
 
-        if (programCardsContainer) {
-            var card = document.createElement("article");
+        savedPrograms.push({
+            name: programName,
+            goal: programGoal,
+            days: daysRaw !== "" ? days : "",
+            exercises: exercises.slice()
+        });
 
-            var title = document.createElement("h3");
-            title.textContent = programName;
-
-            var meta = document.createElement("p");
-            meta.textContent = "Hedef: " + programGoal + " | Haftada " + (daysPerWeek !== "" ? daysPerWeek : "-") + " Gün";
-
-            var ul = document.createElement("ul");
-            for (var i = 0; i < exercises.length; i++) {
-                var ex = exercises[i];
-                var exLi = document.createElement("li");
-                exLi.textContent = ex.name + " (" + ex.muscle + ") - " + ex.sets + " Set x " + ex.reps + " Tekrar";
-                ul.appendChild(exLi);
-            }
-
-            card.appendChild(title);
-            card.appendChild(meta);
-            card.appendChild(ul);
-            programCardsContainer.appendChild(card);
-        }
-
+        saveData(STORAGE_KEYS.programs, savedPrograms);
         exercises = [];
+        saveData(STORAGE_KEYS.exercises, exercises);
+
         renderExercises();
+        renderSavedPrograms();
         programForm.reset();
+        showMessage("builder-message", "Program başarıyla kaydedildi.", "success");
     });
 }
+
 
 var trackerForm = document.getElementById("tracker-form");
 var trackerTbody = document.getElementById("tracker-tbody");
 var filterInput = document.getElementById("filter-input");
+var clearFilterBtn = document.getElementById("clear-filter-btn");
+var filterCountEl = document.getElementById("filter-count");
 
-var logs = [];
+var statTotalLogs = document.getElementById("stat-total-logs");
+var statTotalVolume = document.getElementById("stat-total-volume");
+var statLastDate = document.getElementById("stat-last-date");
+
+var logs = loadData(STORAGE_KEYS.logs);
+
+function updateStats() {
+    if (!statTotalLogs || !statTotalVolume || !statLastDate) {
+        return;
+    }
+
+    var totalVolume = 0;
+    var latestDate = "";
+
+    for (var i = 0; i < logs.length; i++) {
+        var item = logs[i];
+        var w = Number(item.weight);
+        var r = Number(item.reps);
+        if (!isNaN(w) && !isNaN(r) && w > 0 && r > 0) {
+            totalVolume += w * r;
+        }
+        if (item.date && item.date > latestDate) {
+            latestDate = item.date;
+        }
+    }
+
+    statTotalLogs.textContent = String(logs.length);
+    statTotalVolume.textContent = totalVolume + " kg";
+    statLastDate.textContent = latestDate || "-";
+}
 
 function renderLogs() {
     if (!trackerTbody) {
@@ -123,61 +276,55 @@ function renderLogs() {
 
     var filterText = filterInput ? filterInput.value.trim().toLowerCase() : "";
     trackerTbody.innerHTML = "";
+    var visibleCount = 0;
 
     for (var i = 0; i < logs.length; i++) {
         var logItem = logs[i];
         var matchesName = logItem.exercise.toLowerCase().indexOf(filterText) !== -1;
-        var matchesNotes = logItem.notes.toLowerCase().indexOf(filterText) !== -1;
+        var matchesNotes = (logItem.notes || "").toLowerCase().indexOf(filterText) !== -1;
 
         if (filterText !== "" && !matchesName && !matchesNotes) {
             continue;
         }
 
-        var tr = document.createElement("tr");
+        visibleCount++;
+        var tr = createEl("tr");
+        tr.appendChild(createEl("td", logItem.date));
+        tr.appendChild(createEl("td", logItem.exercise));
+        tr.appendChild(createEl("td", logItem.weight !== "" ? logItem.weight + " kg" : "-"));
+        tr.appendChild(createEl("td", logItem.reps !== "" ? logItem.reps : "-"));
+        tr.appendChild(createEl("td", logItem.notes !== "" ? logItem.notes : "-"));
 
-        var tdDate = document.createElement("td");
-        tdDate.textContent = logItem.date;
-
-        var tdExercise = document.createElement("td");
-        tdExercise.textContent = logItem.exercise;
-
-        var tdWeight = document.createElement("td");
-        tdWeight.textContent = logItem.weight !== "" ? logItem.weight + " kg" : "-";
-
-        var tdReps = document.createElement("td");
-        tdReps.textContent = logItem.reps !== "" ? logItem.reps : "-";
-
-        var tdNotes = document.createElement("td");
-        tdNotes.textContent = logItem.notes !== "" ? logItem.notes : "-";
-
-        var tdAction = document.createElement("td");
-        var deleteBtn = document.createElement("button");
-        deleteBtn.type = "button";
-        deleteBtn.textContent = "Sil";
-        deleteBtn.setAttribute("data-index", i);
-
-        deleteBtn.addEventListener("click", function () {
-            var idx = parseInt(this.getAttribute("data-index"), 10);
+        var tdAction = createEl("td");
+        var deleteBtn = createDeleteButton(i, function (idx) {
             logs.splice(idx, 1);
+            saveData(STORAGE_KEYS.logs, logs);
             renderLogs();
+            updateStats();
+            showMessage("tracker-message", "Kayıt silindi.", "success");
         });
-
         tdAction.appendChild(deleteBtn);
-
-        tr.appendChild(tdDate);
-        tr.appendChild(tdExercise);
-        tr.appendChild(tdWeight);
-        tr.appendChild(tdReps);
-        tr.appendChild(tdNotes);
         tr.appendChild(tdAction);
 
         trackerTbody.appendChild(tr);
     }
+
+    if (filterCountEl) {
+        filterCountEl.textContent = visibleCount + " / " + logs.length + " kayıt gösteriliyor";
+    }
+    updateStats();
 }
 
 if (filterInput) {
-    filterInput.addEventListener("input", function () {
-        renderLogs();
+    filterInput.addEventListener("input", renderLogs);
+}
+
+if (clearFilterBtn) {
+    clearFilterBtn.addEventListener("click", function () {
+        if (filterInput) {
+            filterInput.value = "";
+            renderLogs();
+        }
     });
 }
 
@@ -187,27 +334,45 @@ if (trackerForm) {
 
         var logDate = document.getElementById("log-date").value;
         var logExercise = document.getElementById("log-exercise").value.trim();
-        var logWeight = document.getElementById("log-weight").value;
-        var logReps = document.getElementById("log-reps").value;
+        var logWeightRaw = document.getElementById("log-weight").value.trim();
+        var logRepsRaw = document.getElementById("log-reps").value.trim();
         var logNotes = document.getElementById("log-notes").value.trim();
 
-        if (logDate === "" || logExercise === "") {
-            alert("Lütfen en az tarih ve egzersiz/aktivite adını gir.");
+        var weight = parseNonNegativeNumber(logWeightRaw);
+        var reps = parsePositiveNumber(logRepsRaw);
+
+        if (!logDate) {
+            showMessage("tracker-message", "Lütfen geçerli bir tarih seçin.", "error");
+            return;
+        }
+        if (logExercise.length < 2) {
+            showMessage("tracker-message", "Egzersiz/aktivite adı en az 2 karakter olmalıdır.", "error");
+            return;
+        }
+        if (logWeightRaw !== "" && isNaN(weight)) {
+            showMessage("tracker-message", "Ağırlık negatif olamaz.", "error");
+            return;
+        }
+        if (logRepsRaw !== "" && isNaN(reps)) {
+            showMessage("tracker-message", "Tekrar/süre 0'dan büyük bir sayı olmalıdır.", "error");
             return;
         }
 
         logs.push({
             date: logDate,
             exercise: logExercise,
-            weight: logWeight,
-            reps: logReps,
+            weight: logWeightRaw !== "" ? weight : "",
+            reps: logRepsRaw !== "" ? reps : "",
             notes: logNotes
         });
 
+        saveData(STORAGE_KEYS.logs, logs);
         renderLogs();
         trackerForm.reset();
+        showMessage("tracker-message", "Kayıt başarıyla eklendi.", "success");
     });
 }
+
 
 var inspectButtons = document.querySelectorAll(".inspect-program-btn");
 var programDetailBox = document.getElementById("program-detail-box");
@@ -250,77 +415,60 @@ function renderProgramDetail(programKey) {
     var selected = popularPrograms[programKey];
     programDetailBox.innerHTML = "";
 
-    var detailCard = document.createElement("article");
+    var detailCard = createEl("article");
+    detailCard.appendChild(createEl("h3", selected.title));
+    detailCard.appendChild(createEl("p", selected.summary));
 
-    var titleEl = document.createElement("h3");
-    titleEl.textContent = selected.title;
-
-    var summaryEl = document.createElement("p");
-    summaryEl.textContent = selected.summary;
-
-    var listEl = document.createElement("ul");
+    var listEl = createEl("ul");
     for (var i = 0; i < selected.items.length; i++) {
-        var liEl = document.createElement("li");
-        liEl.textContent = selected.items[i];
-        listEl.appendChild(liEl);
+        listEl.appendChild(createEl("li", selected.items[i]));
     }
+    detailCard.appendChild(listEl);
 
-    var btnGroup = document.createElement("div");
-    btnGroup.className = "detail-actions";
+    var btnGroup = createEl("div", null, "detail-actions");
 
-    var actionLink = document.createElement("a");
+    var actionLink = createEl("a");
     actionLink.href = "builder.html?program=" + encodeURIComponent(selected.title);
-
-    var actionBtn = document.createElement("button");
+    var actionBtn = createEl("button", "Bu Rutine Göre Program Oluştur");
     actionBtn.type = "button";
-    actionBtn.textContent = "Bu Rutine Göre Program Oluştur";
     actionLink.appendChild(actionBtn);
 
-    var closeBtn = document.createElement("button");
+    var closeBtn = createEl("button", "Kapat", "btn-secondary");
     closeBtn.type = "button";
-    closeBtn.textContent = "Kapat";
     closeBtn.addEventListener("click", function () {
         programDetailBox.innerHTML = "";
     });
 
     btnGroup.appendChild(actionLink);
     btnGroup.appendChild(closeBtn);
-
-    detailCard.appendChild(titleEl);
-    detailCard.appendChild(summaryEl);
-    detailCard.appendChild(listEl);
     detailCard.appendChild(btnGroup);
-
     programDetailBox.appendChild(detailCard);
 }
 
-if (inspectButtons.length > 0) {
-    for (var i = 0; i < inspectButtons.length; i++) {
-        inspectButtons[i].addEventListener("click", function () {
-            var key = this.getAttribute("data-program");
-            renderProgramDetail(key);
-        });
-    }
+for (var p = 0; p < inspectButtons.length; p++) {
+    inspectButtons[p].addEventListener("click", function () {
+        renderProgramDetail(this.getAttribute("data-program"));
+    });
 }
+
 
 var navLinks = document.querySelectorAll("nav a");
-var currentPage = window.location.pathname.split("/").pop();
-if (currentPage === "") {
-    currentPage = "index.html";
-}
-
+var currentPage = window.location.pathname.split("/").pop() || "index.html";
 for (var n = 0; n < navLinks.length; n++) {
-    var hrefVal = navLinks[n].getAttribute("href");
-    if (hrefVal === currentPage) {
+    if (navLinks[n].getAttribute("href") === currentPage) {
         navLinks[n].className = "active-link";
     }
 }
 
 var programNameInput = document.getElementById("program-name");
 if (programNameInput && window.location.search.indexOf("program=") !== -1) {
-    var params = new URLSearchParams(window.location.search);
-    var presetProgram = params.get("program");
+    var presetProgram = new URLSearchParams(window.location.search).get("program");
     if (presetProgram) {
         programNameInput.value = presetProgram;
     }
 }
+
+
+renderExercises();
+renderSavedPrograms();
+renderLogs();

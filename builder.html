@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Antrenman Oluşturucu</title>
+    <title>Program Oluştur - Antrenman ve Aktivite Takip</title>
     <link rel="stylesheet" href="css/still.css">
 </head>
 <body>
 
     <header>
         <nav>
-            <h2>Antrenman Sitesi</h2>
+            <h2>Antrenman Takip</h2>
             <ul>
                 <li><a href="index.html">Ana Sayfa</a></li>
                 <li><a href="builder.html">Program Oluştur</a></li>
@@ -21,83 +21,70 @@
 
     <main>
         <section>
-            <h1>Yeni Antrenman Programı Oluştur</h1>
-            <p>Kendi özel haftalık rutinini tasarla ve listene ekle.</p>
-        </section>
+            <h1>Kendi Antrenman Programını Oluştur</h1>
+            <form id="program-form" novalidate>
+                <div id="builder-message" class="form-message"></div>
 
-        <section>
-            <form id="program-form" action="#">
                 <fieldset>
-                    <legend><strong>Program Genel Bilgileri</strong></legend>
-                    
-                    <label for="program-name">Program Adı:</label>
-                    <input type="text" id="program-name" placeholder="Örn: Hipertrofi Odaklı PPL" required>
+                    <legend>Program Bilgileri</legend>
+                    <label for="program-name">Program Adı</label>
+                    <input type="text" id="program-name" placeholder="Örn: Üst - Alt Vücut Programı">
 
-                    <label for="program-goal">Hedef:</label>
+                    <label for="program-goal">Hedef</label>
                     <select id="program-goal">
-                        <option value="kas">Kas Kütlesi (Hipertrofi)</option>
-                        <option value="kuvvet">Maksimum Kuvvet</option>
-                        <option value="kilo-verme">Yağ Yakımı / Kilo Verme</option>
-                        <option value="dayaniklilik">Kondisyon & Dayanıklılık</option>
+                        <option value="Hipertrofi / Kas Kütlesi">Hipertrofi / Kas Kütlesi</option>
+                        <option value="Kuvvet">Kuvvet</option>
+                        <option value="Genel Kondisyon">Genel Kondisyon</option>
+                        <option value="Yağ Yakımı">Yağ Yakımı</option>
                     </select>
 
-                    <label for="days-per-week">Haftalık Gün Sayısı:</label>
+                    <label for="days-per-week">Haftalık Gün Sayısı (1-7)</label>
                     <input type="number" id="days-per-week" min="1" max="7" placeholder="Örn: 4">
                 </fieldset>
 
                 <fieldset>
-                    <legend><strong>Egzersiz Ekle</strong></legend>
-
-                    <label for="exercise-name">Egzersiz Adı:</label>
+                    <legend>Egzersiz Ekle</legend>
+                    <label for="exercise-name">Egzersiz Adı</label>
                     <input type="text" id="exercise-name" placeholder="Örn: Bench Press">
 
-                    <label for="target-muscle">Kas Grubu:</label>
+                    <label for="target-muscle">Hedef Bölge</label>
                     <select id="target-muscle">
-                        <option value="gogus">Göğüs</option>
-                        <option value="sirt">Sırt / Kanat</option>
-                        <option value="bacak">Bacak</option>
-                        <option value="omuz">Omuz</option>
-                        <option value="kol">Kol (Biceps/Triceps)</option>
-                        <option value="karin">Karın (Abs)</option>
+                        <option value="Göğüs">Göğüs</option>
+                        <option value="Sırt">Sırt</option>
+                        <option value="Bacak">Bacak</option>
+                        <option value="Omuz">Omuz</option>
+                        <option value="Kol">Kol</option>
+                        <option value="Core / Kardiyo">Core / Kardiyo</option>
                     </select>
 
-                    <label for="set-count">Hedef Set Sayısı:</label>
-                    <input type="number" id="set-count" min="1" placeholder="Örn: 4">
+                    <label for="set-count">Set Sayısı</label>
+                    <input type="number" id="set-count" min="1" placeholder="Örn: 3">
 
-                    <label for="rep-count">Hedef Tekrar Sayısı:</label>
+                    <label for="rep-count">Tekrar Sayısı</label>
                     <input type="number" id="rep-count" min="1" placeholder="Örn: 10">
 
-                    <button type="button" id="add-exercise-btn">Egzersizi Programa Ekle</button>
+                    <button type="button" id="add-exercise-btn">Egzersizi Listeye Ekle</button>
                 </fieldset>
 
-                <button type="submit">Programı Kaydet</button>
+                <h3>Eklenen Egzersizler</h3>
+                <ul id="exercise-preview-list"></ul>
+
+                <div class="detail-actions">
+                    <button type="submit">Programı Kaydet</button>
+                </div>
             </form>
         </section>
 
         <section>
-            <h2>Taslak Program Listesi</h2>
-            <div class="card-container">
-                <article>
-                    <h3>Göğüs & Triceps Günü</h3>
-                    <p><strong>Eklenen Hareketler:</strong></p>
-                    <ul id="exercise-preview-list">
-                        <li>Bench Press - 4 Set x 8 Tekrar</li>
-                        <li>Incline Dumbbell Press - 3 Set x 10 Tekrar</li>
-                        <li>Pushdown - 3 Set x 12 Tekrar</li>
-                    </ul>
-                    <button type="button">Düzenle / Sil</button>
-                </article>
-            </div>
-        </section>
-        <section>
-            <h2>Oluşturulan Program Taslakları</h2>
+            <h2>Kaydedilen Programlar</h2>
             <div id="program-cards-container" class="card-container"></div>
         </section>
     </main>
 
     <footer>
-        <p>&copy; Antrenman Sitesi - Tüm Hakları Saklıdır.</p>
+        <p>&copy; 2026 - Ağ Tabanlı Programlama Dersi Projesi</p>
     </footer>
+
     <script src="js/app.js"></script>
 </body>
 </html>
