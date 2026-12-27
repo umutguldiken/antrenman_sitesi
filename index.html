@@ -4,7 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Antrenman ve Aktivite Takip</title>
+    <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="css/still.css">
+    <script src="js/theme.js"></script>
 </head>
 <body>
 
@@ -16,23 +18,36 @@
                 <li><a href="builder.html">Program Oluştur</a></li>
                 <li><a href="tracker.html">Takip Paneli</a></li>
             </ul>
+            <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Karanlık modu aç">🌙</button>
         </nav>
     </header>
 
-    <main>
-        <section>
+    <div class="hero">
+        <div class="hero-content">
             <h1>Kendi Antrenmanını Tasarla, Gelişimini Takip Et</h1>
             <p>Hazır popüler programları incele, kendine özel rutin oluştur ve günlük adım/ağırlık kayıtlarını tut.</p>
-            <img src="img/egzersiz.gif" alt="Antrenman animasyonu">
-            <a href="builder.html"><button type="button">Programını Oluşturmaya Başla</button></a>
-        </section>
+            <a href="builder.html" class="btn-link">Programını Oluşturmaya Başla</a>
+        </div>
+    </div>
 
-        <hr>
+    <main>
+        <section class="how-to">
+            <img src="img/egzersiz.gif" alt="Antrenman animasyonu">
+            <div>
+                <h2>Nasıl Kullanılır?</h2>
+                <ol>
+                    <li>Hazır bir program seç ya da kendi programını oluştur.</li>
+                    <li>Her antrenmandan sonra ağırlık, tekrar, süre veya adım kaydını gir.</li>
+                    <li>Takip Paneli'nde gelişim grafiğini ve rekorlarını izle.</li>
+                </ol>
+            </div>
+        </section>
 
         <section>
             <h2>Popüler Antrenman Programları</h2>
             <div class="card-container">
-                <article>
+                <article class="program-card">
+                    <img src="img/ppl.jpg" alt="Spor salonu zemininde halter" class="card-img">
                     <h3>PPL (Push - Pull - Legs)</h3>
                     <p><strong>Hedef:</strong> Kas Kütlesi &amp; Kuvvet (Haftada 3-6 Gün)</p>
                     <ul>
@@ -43,7 +58,8 @@
                     <button type="button" class="inspect-program-btn" data-program="ppl">Bu Programı İncele</button>
                 </article>
 
-                <article>
+                <article class="program-card">
+                    <img src="img/fullbody.jpg" alt="Rafta dizili dumbbell'lar" class="card-img">
                     <h3>Tüm Vücut (Full Body)</h3>
                     <p><strong>Hedef:</strong> Genel Kondisyon &amp; Başlangıç (Haftada 3 Gün)</p>
                     <ul>
@@ -53,7 +69,8 @@
                     <button type="button" class="inspect-program-btn" data-program="fullbody">Bu Programı İncele</button>
                 </article>
 
-                <article>
+                <article class="program-card">
+                    <img src="img/kardiyo.jpg" alt="Yolda koşan bir sporcunun ayakları" class="card-img">
                     <h3>Kardiyo &amp; Yağ Yakımı</h3>
                     <p><strong>Hedef:</strong> Dayanıklılık &amp; Kilo Kontrolü</p>
                     <ul>

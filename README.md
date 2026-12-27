@@ -7,29 +7,41 @@ Ağ Tabanlı Programlamaya Giriş dersi kapsamında geliştirilen, saf **HTML5**
 
 ```text
 antrenman_sitesi/
-├── index.html          # Ana sayfa ve popüler antrenman programları tanıtımı
-├── builder.html        # Antrenman programı oluşturma ve taslak kart hazırlama sayfası
-├── tracker.html        # Günlük antrenman/aktivite kaydı ve geçmiş tablosu sayfası
+├── index.html          # Ana sayfa, giriş görseli ve popüler antrenman programları
+├── builder.html        # Antrenman programı oluşturma sayfası
+├── tracker.html        # Kayıt formu, istatistikler, grafik, rekorlar ve geçmiş tablosu
 ├── css/
-│   └── still.css       # Ortak sayfa düzeni, Flexbox kart yapısı, form ve tablo stilleri
-└── js/
-    └── app.js          # DOM seçimleri, egzersiz dizisi yönetimi ve dinamik ekleme/silme işlemleri
+│   └── still.css       # Ortak stiller, karanlık mod renkleri ve mobil düzen
+├── js/
+│   ├── app.js          # Formlar, listeler, grafik, rekorlar ve localStorage işlemleri
+│   └── theme.js        # Kayıtlı temayı sayfa çizilmeden önce uygular
+└── img/                # Fotoğraflar, egzersiz animasyonu ve sekme ikonu
+```
 
-    Nasıl Çalışır?
-Çalıştırma: Harici bir sunucu veya paket kurulumu gerektirmez. index.html, builder.html veya tracker.html dosyasını tarayıcıda açarak (veya VS Code üzerinden Live Server ile) doğrudan kullanabilirsin.
+## Nasıl Çalışır?
 
-Program Oluşturma (builder.html):
+**Çalıştırma:** Sunucu veya paket kurulumu gerekmez. `index.html` dosyasını tarayıcıda açmak (veya VS Code Live Server) yeterlidir.
 
-Program adı, hedef ve haftalık gün sayısı girilir.
+**Hazır programlar (index.html):** "Bu Programı İncele" programın detayını açar. "Bu Rutine Göre Program Oluştur" butonu `builder.html?program=ppl` gibi bir adrese gider ve program adı, hedef, gün sayısı ve egzersizler otomatik doldurulur.
 
-Egzersiz adı, kas grubu, set ve tekrar sayıları girilip Egzersizi Programa Ekle butonuna basıldığında kayıtlar js/app.js içindeki exercises dizisine eklenir ve renderExercises() fonksiyonuyla taslak listede gösterilir.
+**Program oluşturma (builder.html):** Egzersizler `exercises` dizisine eklenir ve taslak listede gösterilir. Program kaydedilince yeni bir program kartı oluşur.
 
-Listedeki her satırın yanındaki Sil butonu (data-index ve splice) ile ilgili hareket listeden çıkarılabilir.
+**Takip paneli (tracker.html):**
 
-Program adı ve en az bir egzersiz eklendikten sonra Programı Kaydet form gönderimi (event.preventDefault()) ile sayfa yenilenmeden alt kısımdaki #program-cards-container alanında yeni bir program kartı (<article>) oluşturulur; ardından taslak liste ve form sıfırlanır.
+- Tarih, egzersiz, ağırlık, tekrar, süre, adım ve not kaydedilir; kayıtlar filtrelenebilir ve silinebilir.
+- İstatistik kartları toplam kayıt, hacim (ağırlık x tekrar), adım ve son antrenman tarihini gösterir.
+- Gelişim grafiği, seçilen egzersizin günlük en yüksek ağırlığını kütüphane kullanmadan `<canvas>` ile çizer.
+- Kişisel rekorlar her egzersizde kaldırılan en yüksek ağırlığı gösterir.
 
-Günlük Aktivite Takibi (tracker.html):
+**Karanlık mod:** Menüdeki 🌙 butonu CSS değişkenlerini değiştirir.
 
-Tarih, egzersiz/aktivite adı, ağırlık (kg), tekrar/süre ve not bilgileri girilip Aktiviteyi Kaydet butonuna basıldığında form gönderimi yakalanır.
+**Veri saklama:** Programlar, kayıtlar ve tema seçimi tarayıcının `localStorage` alanında tutulur; sayfa kapatılınca kaybolmaz.
 
-Yeni verilerle <tr> ve <td> hücreleri oluşturularak #tracker-tbody tablosunun sonuna eklenir; boş bırakılan ağırlık, tekrar/süre ve not alanlarına "-" yazılır ve form temizlenir.
+## Görseller
+
+Fotoğraflar Unsplash'ten alınmıştır (Unsplash Lisansı, ücretsiz kullanım):
+
+- `hero.jpg`: [Salman Sidheek](https://unsplash.com/photos/iW79tgCbiMs)
+- `ppl.jpg`: [Eduardo Cano Photo Co.](https://unsplash.com/photos/gP9rAnGJBRo)
+- `fullbody.jpg`: [Jason Grant](https://unsplash.com/photos/m4Jqyv5VwqY)
+- `kardiyo.jpg`: [sporlab](https://unsplash.com/photos/XiZ7pRvCzro)

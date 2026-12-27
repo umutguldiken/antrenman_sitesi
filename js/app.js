@@ -54,6 +54,17 @@ function showMessage(containerId, text, type) {
     box.className = "form-message " + (type || "error");
 }
 
+function formatCell(value, unit) {
+    if (value === "" || value === null || value === undefined) {
+        return "-";
+    }
+    return value + (unit ? " " + unit : "");
+}
+
+function formatExercise(ex) {
+    return ex.name + " (" + ex.muscle + ") - " + ex.sets + " Set x " + ex.reps + " " + (ex.unit || "Tekrar");
+}
+
 function parsePositiveNumber(value) {
     if (value === "" || value === null || value === undefined) {
         return null;
@@ -94,10 +105,7 @@ function renderExercises() {
     for (var i = 0; i < exercises.length; i++) {
         var item = exercises[i];
         var li = createEl("li");
-        var textSpan = createEl(
-            "span",
-            item.name + " (" + item.muscle + ") - " + item.sets + " Set x " + item.reps + " Tekrar"
-        );
+        var textSpan = createEl("span", formatExercise(item));
         var deleteBtn = createDeleteButton(i, function (idx) {
             exercises.splice(idx, 1);
             saveData(STORAGE_KEYS.exercises, exercises);
@@ -129,9 +137,7 @@ function renderSavedPrograms() {
         var ul = createEl("ul");
         for (var j = 0; j < prog.exercises.length; j++) {
             var ex = prog.exercises[j];
-            ul.appendChild(
-                createEl("li", ex.name + " (" + ex.muscle + ") - " + ex.sets + " Set x " + ex.reps + " Tekrar")
-            );
+            ul.appendChild(createEl("li", formatExercise(ex)));
         }
         topWrap.appendChild(ul);
 
@@ -240,6 +246,7 @@ var filterCountEl = document.getElementById("filter-count");
 
 var statTotalLogs = document.getElementById("stat-total-logs");
 var statTotalVolume = document.getElementById("stat-total-volume");
+var statTotalSteps = document.getElementById("stat-total-steps");
 var statLastDate = document.getElementById("stat-last-date");
 
 var logs = loadData(STORAGE_KEYS.logs);
@@ -250,6 +257,7 @@ function updateStats() {
     }
 
     var totalVolume = 0;
+    var totalSteps = 0;
     var latestDate = "";
 
     for (var i = 0; i < logs.length; i++) {
@@ -259,13 +267,17 @@ function updateStats() {
         if (!isNaN(w) && !isNaN(r) && w > 0 && r > 0) {
             totalVolume += w * r;
         }
+        totalSteps += Number(item.steps) || 0;
         if (item.date && item.date > latestDate) {
             latestDate = item.date;
         }
     }
 
     statTotalLogs.textContent = String(logs.length);
-    statTotalVolume.textContent = totalVolume + " kg";
+    statTotalVolume.textContent = totalVolume.toLocaleString("tr-TR") + " kg";
+    if (statTotalSteps) {
+        statTotalSteps.textContent = totalSteps.toLocaleString("tr-TR");
+    }
     statLastDate.textContent = latestDate || "-";
 }
 
@@ -291,16 +303,18 @@ function renderLogs() {
         var tr = createEl("tr");
         tr.appendChild(createEl("td", logItem.date));
         tr.appendChild(createEl("td", logItem.exercise));
-        tr.appendChild(createEl("td", logItem.weight !== "" ? logItem.weight + " kg" : "-"));
-        tr.appendChild(createEl("td", logItem.reps !== "" ? logItem.reps : "-"));
-        tr.appendChild(createEl("td", logItem.notes !== "" ? logItem.notes : "-"));
+        tr.appendChild(createEl("td", formatCell(logItem.weight, "kg")));
+        tr.appendChild(createEl("td", formatCell(logItem.reps)));
+        tr.appendChild(createEl("td", formatCell(logItem.duration, "dk")));
+        tr.appendChild(createEl("td", formatCell(logItem.steps)));
+        tr.appendChild(createEl("td", formatCell(logItem.notes)));
 
         var tdAction = createEl("td");
         var deleteBtn = createDeleteButton(i, function (idx) {
             logs.splice(idx, 1);
             saveData(STORAGE_KEYS.logs, logs);
             renderLogs();
-            updateStats();
+            renderProgress();
             showMessage("tracker-message", "Kayıt silindi.", "success");
         });
         tdAction.appendChild(deleteBtn);
@@ -313,6 +327,188 @@ function renderLogs() {
         filterCountEl.textContent = visibleCount + " / " + logs.length + " kayıt gösteriliyor";
     }
     updateStats();
+}
+
+
+
+var chartSelect = document.getElementById("chart-exercise");
+var chartCanvas = document.getElementById("progress-chart");
+var chartInfo = document.getElementById("chart-info");
+var recordsContainer = document.getElementById("records-container");
+
+function exerciseKey(name) {
+    return name.trim().toLowerCase().replace(/\u0307/g, "").replace(/ı/g, "i");
+}
+
+function groupByExercise() {
+    var groups = {};
+    for (var i = 0; i < logs.length; i++) {
+        var item = logs[i];
+        var weight = Number(item.weight);
+        if (!weight || weight <= 0) {
+            continue;
+        }
+        var key = exerciseKey(item.exercise);
+        if (!groups[key]) {
+            groups[key] = { name: item.exercise, days: {}, best: 0, bestDate: "" };
+        }
+        var group = groups[key];
+        group.days[item.date] = Math.max(group.days[item.date] || 0, weight);
+        if (weight > group.best || (weight === group.best && item.date < group.bestDate)) {
+            group.best = weight;
+            group.bestDate = item.date;
+        }
+    }
+    return groups;
+}
+
+function formatDate(isoDate) {
+    return isoDate.split("-").reverse().join(".");
+}
+
+function renderRecords(groups) {
+    recordsContainer.innerHTML = "";
+    var keys = Object.keys(groups).sort();
+
+    if (keys.length === 0) {
+        recordsContainer.appendChild(createEl("p", "Ağırlık girdiğin ilk kayıttan sonra rekorların burada görünür."));
+        return;
+    }
+    for (var i = 0; i < keys.length; i++) {
+        var group = groups[keys[i]];
+        var card = createEl("div", null, "stat-card");
+        card.appendChild(createEl("span", "🏆 " + group.name));
+        card.appendChild(createEl("strong", group.best + " kg"));
+        card.appendChild(createEl("small", formatDate(group.bestDate)));
+        recordsContainer.appendChild(card);
+    }
+}
+
+function renderChartOptions(groups) {
+    var selected = chartSelect.value;
+    var keys = Object.keys(groups).sort();
+    chartSelect.innerHTML = "";
+
+    for (var i = 0; i < keys.length; i++) {
+        var option = createEl("option", groups[keys[i]].name);
+        option.value = keys[i];
+        chartSelect.appendChild(option);
+    }
+    if (groups[selected]) {
+        chartSelect.value = selected;
+    }
+}
+
+function drawChart(groups) {
+    var group = groups[chartSelect.value];
+    chartCanvas.style.display = group ? "block" : "none";
+    chartSelect.disabled = !group;
+    if (!group) {
+        chartInfo.textContent = "Grafik için ağırlık içeren en az bir kayıt ekle.";
+        return;
+    }
+
+    var dates = Object.keys(group.days).sort();
+    var values = dates.map(function (date) { return group.days[date]; });
+
+    var ratio = window.devicePixelRatio || 1;
+    var width = chartCanvas.clientWidth;
+    var height = chartCanvas.clientHeight;
+    chartCanvas.width = width * ratio;
+    chartCanvas.height = height * ratio;
+    var ctx = chartCanvas.getContext("2d");
+    ctx.scale(ratio, ratio);
+
+    var styles = getComputedStyle(document.documentElement);
+    var lineColor = styles.getPropertyValue("--accent").trim();
+    var gridColor = styles.getPropertyValue("--border").trim();
+    var textColor = styles.getPropertyValue("--muted").trim();
+
+    var left = 56, right = 24, top = 28, bottom = 34;
+    var min = Math.min.apply(null, values);
+    var max = Math.max.apply(null, values);
+    var padding = (max - min) * 0.2 || 5;
+    min = Math.max(0, min - padding);
+    max = max + padding;
+
+    var firstTime = Date.parse(dates[0]);
+    var timeRange = Date.parse(dates[dates.length - 1]) - firstTime;
+
+    function xOf(date) {
+        if (timeRange === 0) {
+            return left + (width - left - right) / 2;
+        }
+        return left + ((Date.parse(date) - firstTime) / timeRange) * (width - left - right);
+    }
+    function yOf(value) {
+        return top + ((max - value) / (max - min)) * (height - top - bottom);
+    }
+
+    ctx.font = "12px 'Segoe UI', sans-serif";
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = gridColor;
+    ctx.fillStyle = textColor;
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    for (var g = 0; g <= 4; g++) {
+        var gridValue = min + ((max - min) * g) / 4;
+        var gridY = yOf(gridValue);
+        ctx.beginPath();
+        ctx.moveTo(left, gridY);
+        ctx.lineTo(width - right, gridY);
+        ctx.stroke();
+        ctx.fillText(gridValue.toFixed(1) + " kg", left - 8, gridY);
+    }
+
+    ctx.strokeStyle = lineColor;
+    ctx.lineWidth = 3;
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    for (var i = 0; i < dates.length; i++) {
+        ctx.lineTo(xOf(dates[i]), yOf(values[i]));
+    }
+    ctx.stroke();
+
+    ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
+    var lastLabelX = -100;
+    for (var j = 0; j < dates.length; j++) {
+        var x = xOf(dates[j]);
+        var y = yOf(values[j]);
+        ctx.fillStyle = lineColor;
+        ctx.beginPath();
+        ctx.arc(x, y, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (x - lastLabelX >= 44) {
+            ctx.fillStyle = textColor;
+            ctx.fillText(String(values[j]), x, y - 12);
+            ctx.fillText(formatDate(dates[j]).slice(0, 5), x, height - 12);
+            lastLabelX = x;
+        }
+    }
+
+    var change = Math.round((values[values.length - 1] - values[0]) * 10) / 10;
+    if (dates.length === 1) {
+        chartInfo.textContent = "Gelişim çizgisi için farklı bir tarihte bir kayıt daha ekle.";
+    } else {
+        chartInfo.textContent = "İlk kayda göre değişim: " + (change > 0 ? "+" : "") + change + " kg";
+    }
+}
+
+function renderProgress() {
+    if (!chartCanvas || !chartSelect || !recordsContainer) {
+        return;
+    }
+    var groups = groupByExercise();
+    renderRecords(groups);
+    renderChartOptions(groups);
+    drawChart(groups);
+}
+
+if (chartSelect) {
+    chartSelect.addEventListener("change", renderProgress);
+    window.addEventListener("resize", renderProgress);
 }
 
 if (filterInput) {
@@ -336,10 +532,14 @@ if (trackerForm) {
         var logExercise = document.getElementById("log-exercise").value.trim();
         var logWeightRaw = document.getElementById("log-weight").value.trim();
         var logRepsRaw = document.getElementById("log-reps").value.trim();
+        var logDurationRaw = document.getElementById("log-duration").value.trim();
+        var logStepsRaw = document.getElementById("log-steps").value.trim();
         var logNotes = document.getElementById("log-notes").value.trim();
 
         var weight = parseNonNegativeNumber(logWeightRaw);
         var reps = parsePositiveNumber(logRepsRaw);
+        var duration = parsePositiveNumber(logDurationRaw);
+        var steps = parsePositiveNumber(logStepsRaw);
 
         if (!logDate) {
             showMessage("tracker-message", "Lütfen geçerli bir tarih seçin.", "error");
@@ -354,22 +554,44 @@ if (trackerForm) {
             return;
         }
         if (logRepsRaw !== "" && isNaN(reps)) {
-            showMessage("tracker-message", "Tekrar/süre 0'dan büyük bir sayı olmalıdır.", "error");
+            showMessage("tracker-message", "Tekrar 0'dan büyük bir sayı olmalıdır.", "error");
             return;
         }
+        if (logDurationRaw !== "" && isNaN(duration)) {
+            showMessage("tracker-message", "Süre 0'dan büyük bir sayı olmalıdır.", "error");
+            return;
+        }
+        if (logStepsRaw !== "" && isNaN(steps)) {
+            showMessage("tracker-message", "Adım sayısı 0'dan büyük bir sayı olmalıdır.", "error");
+            return;
+        }
+
+        var previous = groupByExercise()[exerciseKey(logExercise)];
+        var isRecord = previous && weight > previous.best;
 
         logs.push({
             date: logDate,
             exercise: logExercise,
             weight: logWeightRaw !== "" ? weight : "",
             reps: logRepsRaw !== "" ? reps : "",
+            duration: logDurationRaw !== "" ? duration : "",
+            steps: logStepsRaw !== "" ? steps : "",
             notes: logNotes
         });
 
         saveData(STORAGE_KEYS.logs, logs);
         renderLogs();
+        if (weight > 0) {
+            renderChartOptions(groupByExercise());
+            chartSelect.value = exerciseKey(logExercise);
+        }
+        renderProgress();
         trackerForm.reset();
-        showMessage("tracker-message", "Kayıt başarıyla eklendi.", "success");
+        showMessage(
+            "tracker-message",
+            isRecord ? "🏆 Yeni rekor! " + logExercise + ": " + weight + " kg" : "Kayıt başarıyla eklendi.",
+            "success"
+        );
     });
 }
 
@@ -385,7 +607,26 @@ var popularPrograms = {
             "Push Günü: Bench Press, Overhead Press, Lateral Raise, Triceps Pushdown",
             "Pull Günü: Lat Pulldown, Barbell Row, Face Pull, Bicep Curl",
             "Legs Günü: Squat, Romanian Deadlift, Leg Curl, Calf Raise"
-        ]
+        ],
+        preset: {
+            name: "PPL (Push - Pull - Legs)",
+            goal: "Hipertrofi / Kas Kütlesi",
+            days: 3,
+            exercises: [
+                { name: "Bench Press", muscle: "Göğüs", sets: 4, reps: 8 },
+                { name: "Overhead Press", muscle: "Omuz", sets: 3, reps: 10 },
+                { name: "Lateral Raise", muscle: "Omuz", sets: 3, reps: 12 },
+                { name: "Triceps Pushdown", muscle: "Kol", sets: 3, reps: 12 },
+                { name: "Lat Pulldown", muscle: "Sırt", sets: 4, reps: 10 },
+                { name: "Barbell Row", muscle: "Sırt", sets: 3, reps: 8 },
+                { name: "Face Pull", muscle: "Omuz", sets: 3, reps: 15 },
+                { name: "Bicep Curl", muscle: "Kol", sets: 3, reps: 12 },
+                { name: "Squat", muscle: "Bacak", sets: 4, reps: 8 },
+                { name: "Romanian Deadlift", muscle: "Bacak", sets: 3, reps: 10 },
+                { name: "Leg Curl", muscle: "Bacak", sets: 3, reps: 12 },
+                { name: "Calf Raise", muscle: "Bacak", sets: 4, reps: 15 }
+            ]
+        }
     },
     fullbody: {
         title: "Tüm Vücut (Full Body) Detayı",
@@ -394,7 +635,18 @@ var popularPrograms = {
             "Alt Vücut: Goblet Squat veya Leg Press",
             "Üst İtiş / Çekiş: Push-up veya Dumbbell Bench Press + Lat Pulldown / Row",
             "Core & Denge: Plank ve kısa esneme rutini"
-        ]
+        ],
+        preset: {
+            name: "Tüm Vücut (Full Body)",
+            goal: "Genel Kondisyon",
+            days: 3,
+            exercises: [
+                { name: "Goblet Squat", muscle: "Bacak", sets: 3, reps: 10 },
+                { name: "Dumbbell Bench Press", muscle: "Göğüs", sets: 3, reps: 10 },
+                { name: "Lat Pulldown", muscle: "Sırt", sets: 3, reps: 10 },
+                { name: "Plank", muscle: "Core / Kardiyo", sets: 3, reps: 30, unit: "Saniye" }
+            ]
+        }
     },
     cardio: {
         title: "Kardiyo & Yağ Yakımı Detayı",
@@ -403,7 +655,16 @@ var popularPrograms = {
             "Günlük Aktivite: 8.000 - 10.000 adım hedefi",
             "Koşu / Yürüyüş: Haftada 3 gün 30-40 dk veya 5 km kontrollü tempo",
             "Takip: Süre ve adım/not kayıtlarını Takip Paneli üzerinden günlük girme"
-        ]
+        ],
+        preset: {
+            name: "Kardiyo & Yağ Yakımı",
+            goal: "Yağ Yakımı",
+            days: 3,
+            exercises: [
+                { name: "Hafif Tempo Koşu", muscle: "Core / Kardiyo", sets: 1, reps: 30, unit: "Dakika" },
+                { name: "Günlük Yürüyüş", muscle: "Core / Kardiyo", sets: 1, reps: 8000, unit: "Adım" }
+            ]
+        }
     }
 };
 
@@ -428,7 +689,7 @@ function renderProgramDetail(programKey) {
     var btnGroup = createEl("div", null, "detail-actions");
 
     var actionLink = createEl("a");
-    actionLink.href = "builder.html?program=" + encodeURIComponent(selected.title);
+    actionLink.href = "builder.html?program=" + encodeURIComponent(programKey);
     var actionBtn = createEl("button", "Bu Rutine Göre Program Oluştur");
     actionBtn.type = "button";
     actionLink.appendChild(actionBtn);
@@ -460,15 +721,51 @@ for (var n = 0; n < navLinks.length; n++) {
     }
 }
 
-var programNameInput = document.getElementById("program-name");
-if (programNameInput && window.location.search.indexOf("program=") !== -1) {
-    var presetProgram = new URLSearchParams(window.location.search).get("program");
-    if (presetProgram) {
-        programNameInput.value = presetProgram;
+function loadPreset(programKey) {
+    if (!programForm || !popularPrograms[programKey]) {
+        return;
     }
+    var preset = popularPrograms[programKey].preset;
+
+    if (exercises.length > 0 && !confirm("Taslak listendeki egzersizler silinip hazır program yüklensin mi?")) {
+        return;
+    }
+
+    document.getElementById("program-name").value = preset.name;
+    document.getElementById("program-goal").value = preset.goal;
+    document.getElementById("days-per-week").value = preset.days;
+    exercises = preset.exercises.slice();
+    saveData(STORAGE_KEYS.exercises, exercises);
+    showMessage("builder-message", "Hazır program yüklendi. İstediğin gibi düzenleyip kaydedebilirsin.", "success");
+}
+
+var presetKey = new URLSearchParams(window.location.search).get("program");
+if (programForm && presetKey) {
+    loadPreset(presetKey);
+    history.replaceState(null, "", window.location.pathname);
+}
+
+
+var themeToggle = document.getElementById("theme-toggle");
+
+function updateThemeButton() {
+    var isDark = document.documentElement.classList.contains("dark");
+    themeToggle.textContent = isDark ? "☀️" : "🌙";
+    themeToggle.setAttribute("aria-label", isDark ? "Açık moda geç" : "Karanlık modu aç");
+}
+
+if (themeToggle) {
+    themeToggle.addEventListener("click", function () {
+        var isDark = document.documentElement.classList.toggle("dark");
+        localStorage.setItem("antrenman_theme_v1", isDark ? "dark" : "light");
+        updateThemeButton();
+        renderProgress();
+    });
+    updateThemeButton();
 }
 
 
 renderExercises();
 renderSavedPrograms();
 renderLogs();
+renderProgress();

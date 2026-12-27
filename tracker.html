@@ -4,7 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Takip Paneli - Antrenman ve Aktivite Takip</title>
+    <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="css/still.css">
+    <script src="js/theme.js"></script>
 </head>
 <body>
 
@@ -16,6 +18,7 @@
                 <li><a href="builder.html">Program Oluştur</a></li>
                 <li><a href="tracker.html">Takip Paneli</a></li>
             </ul>
+            <button type="button" id="theme-toggle" class="theme-toggle" aria-label="Karanlık modu aç">🌙</button>
         </nav>
     </header>
 
@@ -25,15 +28,19 @@
 
             <div class="stats-grid">
                 <div class="stat-card">
-                    <span>Toplam Kayıt</span>
+                    <span><i class="stat-icon" aria-hidden="true">🔥</i> Toplam Kayıt</span>
                     <strong id="stat-total-logs">0</strong>
                 </div>
                 <div class="stat-card">
-                    <span>Toplam Hacim (kg x tekrar)</span>
+                    <span><i class="stat-icon" aria-hidden="true">🏋️</i> Toplam Hacim (kg x tekrar)</span>
                     <strong id="stat-total-volume">0 kg</strong>
                 </div>
                 <div class="stat-card">
-                    <span>Son Antrenman Tarihi</span>
+                    <span><i class="stat-icon" aria-hidden="true">👟</i> Toplam Adım</span>
+                    <strong id="stat-total-steps">0</strong>
+                </div>
+                <div class="stat-card">
+                    <span><i class="stat-icon" aria-hidden="true">📅</i> Son Antrenman Tarihi</span>
                     <strong id="stat-last-date">-</strong>
                 </div>
             </div>
@@ -50,14 +57,35 @@
                 <label for="log-weight">Ağırlık (kg, opsiyonel)</label>
                 <input type="number" id="log-weight" min="0" step="0.5" placeholder="Örn: 60">
 
-                <label for="log-reps">Tekrar / Süre (opsiyonel)</label>
+                <label for="log-reps">Tekrar (opsiyonel)</label>
                 <input type="number" id="log-reps" min="1" placeholder="Örn: 10">
+
+                <label for="log-duration">Süre (dakika, opsiyonel)</label>
+                <input type="number" id="log-duration" min="1" placeholder="Örn: 30">
+
+                <label for="log-steps">Adım Sayısı (opsiyonel)</label>
+                <input type="number" id="log-steps" min="1" placeholder="Örn: 8000">
 
                 <label for="log-notes">Notlar</label>
                 <input type="text" id="log-notes" placeholder="Örn: Form iyiydi">
 
                 <button type="submit">Kaydı Ekle</button>
             </form>
+        </section>
+
+        <section>
+            <h2>Gelişim Grafiği</h2>
+            <div class="panel">
+                <label for="chart-exercise">Egzersiz seç</label>
+                <select id="chart-exercise"></select>
+                <canvas id="progress-chart" role="img" aria-label="Seçilen egzersizin tarihe göre ağırlık grafiği"></canvas>
+                <p id="chart-info" class="chart-info"></p>
+            </div>
+        </section>
+
+        <section>
+            <h2>Kişisel Rekorlar</h2>
+            <div id="records-container" class="stats-grid"></div>
         </section>
 
         <section>
@@ -68,6 +96,7 @@
             </div>
             <p id="filter-count" class="filter-count">0 / 0 kayıt gösteriliyor</p>
 
+            <div class="table-wrap">
             <table>
                 <thead>
                     <tr>
@@ -75,12 +104,15 @@
                         <th>Egzersiz / Aktivite</th>
                         <th>Ağırlık</th>
                         <th>Tekrar</th>
+                        <th>Süre</th>
+                        <th>Adım</th>
                         <th>Notlar</th>
                         <th>İşlem</th>
                     </tr>
                 </thead>
                 <tbody id="tracker-tbody"></tbody>
             </table>
+            </div>
         </section>
     </main>
 
